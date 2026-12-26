@@ -33,6 +33,7 @@ const UPDATE_USER_AGENT: &str = concat!("clonk-rs/", env!("CARGO_PKG_VERSION"), 
 /// Recreates reqwest 0.12's bundled-root policy explicitly. Reqwest 0.13 uses
 /// platform verification by default; selecting rustls alone would therefore
 /// let a modified system trust store authorize an update.
+#[allow(deprecated)]
 fn bundled_root_client_builder() -> Result<reqwest::ClientBuilder, reqwest::Error> {
     // `rustls-no-provider` keeps reqwest from pulling aws-lc-rs. Installing
     // ring once per process gives all builders the provider reqwest requires;

@@ -42,6 +42,7 @@ use std::time::Duration;
 /// that reqwest 0.12's `rustls-tls` feature selected. Reqwest 0.13 defaults to
 /// platform verification instead, so both the backend and exclusive root set
 /// must be selected on the builder rather than inferred from Cargo features.
+#[allow(deprecated)]
 pub(crate) fn bundled_root_client_builder() -> Result<reqwest::ClientBuilder, reqwest::Error> {
     // `rustls-no-provider` keeps reqwest from pulling aws-lc-rs. Installing
     // ring once per process gives all builders the provider reqwest requires;
