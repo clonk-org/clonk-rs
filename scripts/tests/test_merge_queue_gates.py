@@ -165,13 +165,13 @@ class MergeQueueGateTests(unittest.TestCase):
         self.assertIn("libasound2-dev libudev-dev", quality)
         self.assertIn(
             "uses: dtolnay/rust-toolchain@"
-            "ce678459e9fc7500d337468f904b95f1b5c10b5e",
+            "be52e43a62bf64eb2a436df752ae83cd2f34e88b",
             quality,
         )
         self.assertIn("components: clippy, rustfmt", quality)
         self.assertIn(
             "uses: Swatinem/rust-cache@"
-            "6323deb102c322ba6fcbdcafc7e3dddab59af2b6",
+            "d1527c8f67ef9af357290475d4af4b0fab8f12e0",
             quality,
         )
         self.assertIn("shared-key: full-parity", quality)

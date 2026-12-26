@@ -1249,7 +1249,7 @@ class CiLatencyTests(unittest.TestCase):
         self.assertIn("timeout --kill-after=10s 600s scripts/install-apt-packages.sh", action)
         content_step = next(step for step in STEP.findall(linux) if "uses: ./.github/actions/verified-content" in step)
         self.assertIn("timeout-minutes: 10", content_step)
-        self.assertIn("rustc 1.98.1", action)
+        self.assertIn("rustc 1.100.1", action)
         self.assertIn("id: preinstalled-rust", linux)
         self.assertIn("if: steps.preinstalled-rust.outputs.exact != 'true'", linux)
 
@@ -1267,7 +1267,7 @@ class CiLatencyTests(unittest.TestCase):
         upload = linux[linux.index("- name: Upload presentation capture failure") :]
         self.assertIn("if: failure() && matrix.name == 'presentation captures'", upload)
         self.assertIn(
-            "uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1",
+            "uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2",
             upload,
         )
         for path in (
@@ -1320,7 +1320,7 @@ class CiLatencyTests(unittest.TestCase):
             self.assertIn("id: preinstalled-rust", job)
             self.assertIn("probe-rust: 'true'", job)
             self.assertIn("if: steps.preinstalled-rust.outputs.exact != 'true'", job)
-            self.assertIn("tool: cargo-nextest@0.9.91", job)
+            self.assertIn("tool: cargo-nextest@0.9.154", job)
         self.assertIn("rustup toolchain list", probe)
         self.assertIn('rustup run "$toolchain" rustc --version', probe)
         self.assertIn('rustup run "$toolchain" rustc --print sysroot', probe)
@@ -1330,7 +1330,7 @@ class CiLatencyTests(unittest.TestCase):
 
         pinned_toolchain = (
             "uses: dtolnay/rust-toolchain@"
-            "ce678459e9fc7500d337468f904b95f1b5c10b5e"
+            "be52e43a62bf64eb2a436df752ae83cd2f34e88b"
         )
         for job in (linux, producer):
             self.assertIn(pinned_toolchain, job)

@@ -385,9 +385,9 @@ def verify_msvc_recipe(recipe):
             or any(re.search(r"(?:^|\s)[/-]MDd?(?=\s|$)", value or "", re.IGNORECASE)
                    for key, value in environment.items() if key.startswith(("CFLAGS", "CXXFLAGS")))
             or any(environment[key] not in (None, "") for key in ("LINK", "_LINK_"))
-            or compiler_field(recipe["rustc"], "LLVM version") != "22.1.8"
+            or compiler_field(recipe["rustc"], "LLVM version") != "23.1.5"
             or linker is None or linker["source"] != "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER"
-            or linker["version"] is None or not re.search(r"\bLLD 22\.1\.8\b", linker["version"])):
+            or linker["version"] is None or not re.search(r"\bLLD 23\.1\.5\b", linker["version"])):
         raise ManifestError("Windows MSVC producer recipe violates the shipped static CRT/LLVM/LLD contract")
 
 

@@ -8,7 +8,7 @@ scenario or replay checks:
 git submodule update --init --recursive
 ```
 
-The workspace and CI pin Rust 1.98.1; CI pins cargo-nextest 0.9.91. Rustup
+The workspace and CI pin Rust 1.100.1; CI pins cargo-nextest 0.9.154. Rustup
 selects the checked-in toolchain automatically, which keeps local and CI
 diagnostics comparable. Repository script tests require Python 3.11 or newer.
 
@@ -193,7 +193,7 @@ test run includes the focused tutorial, virtual-play, snapshot, and C++↔Rust
 differential tests. The explicit snapshot, parity, and compatibility commands
 remain named completion gates so the three independent contracts are visible
 in local and CI output. The parity wrapper invokes the pinned cargo-nextest
-0.9.91 tool listed above.
+0.9.154 tool listed above.
 The explicit Clippy target set covers every production library, binary, and
 test without rebuilding `test = false` libraries as implicit benchmark
 harnesses. Criterion benchmarks remain opt-in through their `bench` features.

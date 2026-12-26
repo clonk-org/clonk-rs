@@ -243,7 +243,7 @@ class ReleasePrebuildProvenanceTests(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(f"fixture recipe input: {name}\n")
         (self.source / "Cargo.toml").write_text('[workspace.package]\nversion = "1.2.3"\n')
-        (self.source / "rust-toolchain.toml").write_text('[toolchain]\nchannel = "1.98.1"\n')
+        (self.source / "rust-toolchain.toml").write_text('[toolchain]\nchannel = "1.100.1"\n')
         self.git("init", "-q")
         self.git("add", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".cargo", "scripts", ".github")
         self.git("update-index", "--add", "--cacheinfo", f"160000,{'5' * 40},content")
@@ -258,8 +258,8 @@ class ReleasePrebuildProvenanceTests(unittest.TestCase):
         self.root.mkdir()
         self.install_runtime()
         self.manifest = self.root / "manifest.json"
-        self.toolchain = (b"rustc 1.98.1 fixture\nhost: x86_64-unknown-linux-gnu\n"
-                          b"release: 1.98.1\nLLVM version: 22.1.8\n")
+        self.toolchain = (b"rustc 1.100.1 fixture\nhost: x86_64-unknown-linux-gnu\n"
+                          b"release: 1.100.1\nLLVM version: 23.1.5\n")
         self.native_outputs = {}
         self.native_commands = []
 
@@ -392,7 +392,7 @@ class ReleasePrebuildProvenanceTests(unittest.TestCase):
         code, error = self.run_manifest("verify")
         self.assertEqual(code, 1, error)
         self.assertIn("schema must be 3", error)
-        self.toolchain = self.toolchain.replace(b"release: 1.98.1", b"release: 1.98.2")
+        self.toolchain = self.toolchain.replace(b"release: 1.100.1", b"release: 1.98.2")
         code, error = self.run_manifest("write")
         self.assertEqual(code, 1, error)
         self.assertIn("pinned", error)
@@ -400,7 +400,7 @@ class ReleasePrebuildProvenanceTests(unittest.TestCase):
     def windows_environment(self):
         self.install_runtime("x86_64-pc-windows-msvc")
         self.toolchain = self.toolchain.replace(b"host: x86_64-unknown-linux-gnu", b"host: x86_64-pc-windows-msvc")
-        self.native_outputs["/fixture/rust-lld.exe"] = b"LLD 22.1.8 (compatible with MSVC link.exe)\n"
+        self.native_outputs["/fixture/rust-lld.exe"] = b"LLD 23.1.5 (compatible with MSVC link.exe)\n"
         return {
             "CARGO_BUILD_TARGET": "x86_64-pc-windows-msvc",
             "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER": "/fixture/rust-lld.exe",
@@ -438,7 +438,7 @@ class ReleasePrebuildProvenanceTests(unittest.TestCase):
         recipe = json.loads(self.manifest.read_text())["provenance"]["producer_recipe"]
         self.assertEqual(recipe["environment"]["CFLAGS_x86_64_pc_windows_msvc"], "-I/fixture/zlib")
         self.assertEqual(recipe["native_tools"]["linker"]["source"], "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER")
-        self.assertIn("LLD 22.1.8", recipe["native_tools"]["linker"]["version"])
+        self.assertIn("LLD 23.1.5", recipe["native_tools"]["linker"]["version"])
         code, error = self.run_manifest("verify", target="x86_64-pc-windows-msvc")
         self.assertEqual(code, 0, error)
 

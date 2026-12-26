@@ -1,4 +1,4 @@
-nextest-version = "0.9.91"
+nextest-version = "0.9.154"
 
 # Opt-in workspace profiling. Keep this separate from the default gate so
 # ordinary runs stay concise while performance work can retain every test's

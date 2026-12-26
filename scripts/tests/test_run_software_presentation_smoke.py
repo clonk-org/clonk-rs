@@ -235,7 +235,7 @@ class PrebuiltSoftwarePresentationRunnerTests(unittest.TestCase):
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(f"fixture recipe input: {name}\n")
-        (self.root / "rust-toolchain.toml").write_text('[toolchain]\nchannel = "1.98.1"\n')
+        (self.root / "rust-toolchain.toml").write_text('[toolchain]\nchannel = "1.100.1"\n')
         shutil.copyfile(
             SCRIPT.parent / "release-prebuild-manifest.py",
             self.root / "scripts/release-prebuild-manifest.py",
@@ -253,8 +253,8 @@ class PrebuiltSoftwarePresentationRunnerTests(unittest.TestCase):
         self.prebuilt_root = self.sandbox / "prebuilt"
         self.prebuilt_root.mkdir()
         (self.prebuilt_root / "payload").mkdir()
-        self.toolchain = (b"rustc 1.98.1 fixture\nhost: x86_64-unknown-linux-gnu\n"
-                          b"release: 1.98.1\nLLVM version: 22.1.8\n")
+        self.toolchain = (b"rustc 1.100.1 fixture\nhost: x86_64-unknown-linux-gnu\n"
+                          b"release: 1.100.1\nLLVM version: 23.1.5\n")
         self.run_id = "123456"
         self.run_attempt = "2"
 
@@ -316,7 +316,7 @@ class PrebuiltSoftwarePresentationRunnerTests(unittest.TestCase):
                 if arguments == ["rustc", "-vV"]:
                     return self.toolchain.decode() if settings.get("text") else self.toolchain
                 if arguments[0] == "/fixture/rust-lld.exe":
-                    return b"LLD 22.1.8 (compatible with MSVC link.exe)\n"
+                    return b"LLD 23.1.5 (compatible with MSVC link.exe)\n"
                 return REAL_CHECK_OUTPUT(arguments, **settings)
 
             stdout, stderr = io.StringIO(), io.StringIO()
