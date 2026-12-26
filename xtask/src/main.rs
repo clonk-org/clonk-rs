@@ -3373,7 +3373,8 @@ mod tests {
                 zip.by_index(index)
                     .expect("read zip entry")
                     .name()
-                    .to_string()
+                    .unwrap()
+                    .into_owned()
             })
             .collect::<Vec<_>>();
         let mut sorted = names.clone();
