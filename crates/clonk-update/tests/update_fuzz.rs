@@ -100,7 +100,7 @@ fn manifest_seeds() -> Vec<Vec<u8>> {
 /// extractor's guards exist for.
 fn archive_with_names(names: &[&str]) -> Vec<u8> {
     let mut writer = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
-    let options: zip::write::FileOptions<'_, ()> =
+    let options: zip::write::FileOptions<'_, '_, ()> =
         zip::write::FileOptions::default().compression_method(zip::CompressionMethod::Stored);
     for name in names {
         if writer.start_file(*name, options).is_err() {
@@ -131,7 +131,7 @@ fn archive_seeds() -> Vec<Vec<u8>> {
         // A large highly compressible entry, and an empty archive.
         {
             let mut writer = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
-            let options: zip::write::FileOptions<'_, ()> = zip::write::FileOptions::default()
+            let options: zip::write::FileOptions<'_, '_, ()> = zip::write::FileOptions::default()
                 .compression_method(zip::CompressionMethod::Deflated);
             writer.start_file("big", options).expect("start entry");
             writer
