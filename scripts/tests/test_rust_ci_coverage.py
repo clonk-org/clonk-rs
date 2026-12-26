@@ -43,7 +43,7 @@ def step_block(job, name, indent=6):
 
 class RustCoverageGateTests(unittest.TestCase):
     def test_instrumented_junit_follows_the_pinned_nextest_store_outside_its_build_target(self):
-        # A live 0.9.91 probe writes this report beneath the workspace-relative
+        # A live 0.9.154 probe writes this report beneath the workspace-relative
         # nextest store even when Cargo binaries use target/coverage-build.
         config = tomllib.loads((REPOSITORY / ".config/nextest.toml").read_text(encoding="utf-8"))
         store = config.get("store", {}).get("dir", "target/nextest")
@@ -358,8 +358,8 @@ class RustCoverageGateTests(unittest.TestCase):
         self.assertNotIn("\n      if:", materialize)
         self.assertNotIn("continue-on-error:", materialize)
         self.assertIn("components: llvm-tools-preview", collectors)
-        self.assertIn("tool: cargo-nextest@0.9.91", collectors)
-        self.assertIn("tool: cargo-llvm-cov@0.8.7", collectors)
+        self.assertIn("tool: cargo-nextest@0.9.154", collectors)
+        self.assertIn("tool: cargo-llvm-cov@0.9.4", collectors)
         self.assertEqual(collectors.count("fallback: none"), 2)
         self.assertIn("LLVM_PROFILE_FILE_NAME: 'clonk-%8m.profraw'", collectors)
         self.assertIn("cache-targets: false", collectors)

@@ -171,7 +171,7 @@ class MergeQueueGateTests(unittest.TestCase):
         self.assertIn("components: clippy, rustfmt", quality)
         self.assertIn(
             "uses: Swatinem/rust-cache@"
-            "6323deb102c322ba6fcbdcafc7e3dddab59af2b6",
+            "d1527c8f67ef9af357290475d4af4b0fab8f12e0",
             quality,
         )
         self.assertIn("shared-key: full-parity", quality)
