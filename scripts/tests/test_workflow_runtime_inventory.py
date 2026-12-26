@@ -147,14 +147,14 @@ class WorkflowRuntimeInventoryTests(unittest.TestCase):
             self.assertIn(checkout, block)
             self.assertIn("persist-credentials: false", block)
         self.assertNotIn("actions/checkout@11d5960a326750d5838078e36cf38b85af677262", workflow)
-        self.assertIn("tool: cargo-nextest@0.9.91", workflow)
+        self.assertIn("tool: cargo-nextest@0.9.154", workflow)
 
         upload = "actions/upload-artifact@"
         for line in workflow.splitlines():
             if upload in line:
                 self.assertIn(
-                    "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a"
-                    " # v7.0.1",
+                    "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"
+                    " # v7.0.2",
                     line,
                 )
 
@@ -163,12 +163,12 @@ class WorkflowRuntimeInventoryTests(unittest.TestCase):
 
         self.assertIn(
             "actions/upload-artifact@"
-            "043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1",
+            "cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2",
             workflow,
         )
         self.assertIn(
             "actions/download-artifact@"
-            "3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1",
+            "9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2",
             workflow,
         )
         self.assertNotIn("actions/cache/restore@", workflow)

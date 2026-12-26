@@ -51,7 +51,7 @@ class NextestCiProfileTests(unittest.TestCase):
         self.assertEqual(len(matching), 1)
         self.assertEqual(matching[0]["priority"], 90)
         self.assertEqual(set(matching[0]), {"filter", "priority"})
-        self.assertEqual(self.config["nextest-version"], "0.9.91")
+        self.assertEqual(self.config["nextest-version"], "0.9.154")
         self.assertTrue(all(-100 <= row.get("priority", 0) <= 100 for row in ci))
 
     def test_ci_inherits_retries_timeouts_and_test_selection(self):
