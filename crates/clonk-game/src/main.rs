@@ -4345,7 +4345,7 @@ mod tests {
         let mut entries = Vec::new();
         for idx in 0..archive.len() {
             let entry = archive.by_index(idx).unwrap();
-            entries.push(entry.name().to_string());
+            entries.push(entry.name().unwrap().into_owned());
         }
         checks!(assert_true!(entries.iter().any(|name| name.starts_with("launcher/")), "bundle should include launcher log, entries: {entries:?}"); assert_true!(entries.iter().any(|name| name.starts_with("runtime/01_Clonk-session.log")), "bundle should include runtime log, entries: {entries:?}"); assert_true!(entries.iter().any(|name| name.starts_with("crash/01_ClonkRust-crash-2024.dmp")), "bundle should include crash artifact, entries: {entries:?}"); assert_true!(entries.contains(&"telemetry-summary.json".to_string()), "bundle should include telemetry summary, entries: {entries:?}"); assert_true!(entries.contains(&"support-bundle-report.txt".to_string()), "bundle should include textual report, entries: {entries:?}"));
 
@@ -4474,7 +4474,7 @@ mod tests {
         let mut entries = Vec::new();
         for idx in 0..archive.len() {
             let entry = archive.by_index(idx).unwrap();
-            entries.push(entry.name().to_string());
+            entries.push(entry.name().unwrap().into_owned());
         }
         checks!(assert_true!(entries.iter().any(|name| name.starts_with("launcher/")), "bundle should include launcher log entries: {entries:?}"); assert_true!(entries.iter().any(|name| name.starts_with("runtime/")), "bundle should include runtime logs entries: {entries:?}"); assert_true!(entries.iter().any(|name| name.starts_with("crash/")), "bundle should include crash artifacts entries: {entries:?}"); assert_true!(entries.iter().any(|name| name == "telemetry-summary.json"), "bundle should include telemetry summary entries: {entries:?}"); assert_true!(entries.contains(&"support-bundle-report.txt".to_string()), "bundle should include textual report entries: {entries:?}"));
 

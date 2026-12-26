@@ -476,7 +476,13 @@ fn extract_entries<R: std::io::Read + std::io::Seek>(
                 source,
             }
         })?;
-        let name = entry.name().to_string();
+        let name = entry
+            .name()
+            .map_err(|source| ExtractError::Malformed {
+                archive: archive.to_path_buf(),
+                source,
+            })?
+            .into_owned();
         // A name our own rules reject is refused by the loop below, with the
         // fault that actually describes it; it never reaches a write, so it
         // has nothing to collide with here.
@@ -512,7 +518,13 @@ fn extract_entries<R: std::io::Read + std::io::Seek>(
                 archive: archive.to_path_buf(),
                 source,
             })?;
-        let name = entry.name().to_string();
+        let name = entry
+            .name()
+            .map_err(|source| ExtractError::Malformed {
+                archive: archive.to_path_buf(),
+                source,
+            })?
+            .into_owned();
         let unsafe_entry = |fault| ExtractError::Unsafe {
             archive: archive.to_path_buf(),
             entry: name.clone(),
