@@ -841,6 +841,7 @@ dependencies = [
  "clonk-update",
  "clonk-update-net",
  "flate2",
+ "futures-util",
  "gethostname",
  "gilrs",
  "image",
