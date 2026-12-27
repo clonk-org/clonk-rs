@@ -28,6 +28,7 @@ import tomllib
 SCHEMA_VERSION = 2
 LEDGER = ".ci-workspace-inputs.json"
 FINGERPRINT = re.compile(r"(?P<package>.+)-(?P<metadata>[0-9a-f]{16})")
+METADATA = re.compile(r"[0-9a-f]{16}")
 BUILD_ENVIRONMENT = (
     "CARGO", "RUST", "CC", "CXX", "CFLAGS", "CPPFLAGS", "LDFLAGS", "AR", "LD",
     "CMAKE", "PKG_CONFIG", "LIBCLANG",
@@ -152,6 +153,10 @@ def tracked_inputs(root: Path, target: Path, members: dict[str, str]) -> tuple[d
 
 def units(target: Path, members: dict[str, str]) -> dict[str, tuple[Path, str]]:
     found = {}
+    fingerprint_directories = {
+        *target.glob("*/build/*/*/fingerprint"),
+        *target.glob("*/*/build/*/*/fingerprint"),
+    }
     # The usual profiles and explicit target triples also expose unsafe profile
     # links here; os.walk below never follows links into another build tree.
     directories = {*target.glob("*/.fingerprint"), *target.glob("*/*/.fingerprint")}
@@ -159,6 +164,11 @@ def units(target: Path, members: dict[str, str]) -> dict[str, tuple[Path, str]]:
         if ".fingerprint" in children:
             directories.add(Path(parent) / ".fingerprint")
             children.remove(".fingerprint")
+        if "fingerprint" in children:
+            directory = Path(parent) / "fingerprint"
+            if directory.parent.parent.parent.name == "build":
+                fingerprint_directories.add(directory)
+            children.remove("fingerprint")
         children[:] = [name for name in children if not (Path(parent) / name).is_symlink()]
     for directory in sorted(directories):
         real_directory(directory)
@@ -169,7 +179,27 @@ def units(target: Path, members: dict[str, str]) -> dict[str, tuple[Path, str]]:
                 if any(path.is_symlink() for path in unit.iterdir()):
                     raise CacheError(f"workspace fingerprint contains a symlink: {unit}")
                 found[unit.relative_to(target).as_posix()] = (unit, match["package"])
+    # Cargo 1.100 moved each unit's fingerprint beside its outputs as
+    # `build/<package>/<metadata>/fingerprint`; the dep-info lives in `out`.
+    for directory in sorted(fingerprint_directories):
+        real_directory(directory)
+        if any(path.is_symlink() for path in directory.iterdir()):
+            raise CacheError(f"workspace fingerprint contains a symlink: {directory}")
+        if (directory.parent.parent.parent.name != "build"
+                or not METADATA.fullmatch(directory.parent.name)
+                or directory.parent.parent.name not in members):
+            continue
+        found[directory.relative_to(target).as_posix()] = (directory, directory.parent.parent.name)
     return found
+
+
+def unit_metadata(unit: Path) -> str | None:
+    match = FINGERPRINT.fullmatch(unit.name)
+    if match:
+        return match["metadata"]
+    if unit.name == "fingerprint" and METADATA.fullmatch(unit.parent.name):
+        return unit.parent.name
+    return None
 
 
 def compiler_environment(root: Path) -> tuple[str, dict]:
@@ -326,19 +356,26 @@ def compiler_inputs(root: Path, target: Path, inputs: dict, known_units: dict) -
     """
     index = {}
     for name, (unit, package) in known_units.items():
-        match = FINGERPRINT.fullmatch(unit.name)
-        index[(unit.parent.parent, match["metadata"])] = (name, package)
+        metadata = unit_metadata(unit)
+        if metadata is not None:
+            index[(unit.parent.parent, metadata, unit.name == "fingerprint")] = (name, package)
     verified_units = {}
     for package in inputs.values():
         package["external_inputs"] = {}
         package["compiler_inputs_verified"] = True
     for dep_info in sorted(target.rglob("*.d")):
         suffix = re.search(r"-([0-9a-f]{16})\.d$", dep_info.name)
-        if not suffix:
+        new_layout = (dep_info.parent.name == "out"
+                      and METADATA.fullmatch(dep_info.parent.parent.name) is not None)
+        if new_layout:
+            metadata_hash = dep_info.parent.parent.name
+        elif suffix:
+            metadata_hash = suffix[1]
+        else:
             continue
         owners = [
-            owner for (profile, metadata), owner in index.items()
-            if metadata == suffix[1] and dep_info.is_relative_to(profile)
+            owner for (profile, metadata, layout), owner in index.items()
+            if metadata == metadata_hash and layout == new_layout and dep_info.is_relative_to(profile)
         ]
         if not owners:
             continue
