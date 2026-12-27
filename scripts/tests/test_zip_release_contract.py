@@ -11,8 +11,8 @@ class ZipReleaseContractTests(unittest.TestCase):
         )
         self.assertEqual(
             manifest["dependencies"]["zip"]["version"],
-            "8.1",
-            "FileOptions::system requires zip 8.1 or newer",
+            "9.0",
+            "FileOptions::system requires zip 9.0 or newer",
         )
         source = (REPOSITORY / "xtask/src/main.rs").read_text(encoding="utf-8")
         self.assertEqual(
