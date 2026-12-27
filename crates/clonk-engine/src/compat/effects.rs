@@ -1269,10 +1269,7 @@ pub(crate) fn get_effect_count(args: &[Value]) -> Result<Value, RuntimeError> {
                         return false;
                     }
                 }
-                if max_priority != 0 && effect.priority > max_priority {
-                    return false;
-                }
-                true
+                !(max_priority != 0 && effect.priority > max_priority)
             })
             .count()
     };
@@ -2591,10 +2588,7 @@ pub(crate) fn incinerate_target(
             .object_scope(target)
             .map(|scope| (scope.current_category, scope.alive()))
             .unwrap_or((0, false));
-        if category & crate::CATEGORY_LIVING != 0 && !alive {
-            return false;
-        }
-        true
+        !(category & crate::CATEGORY_LIVING != 0 && !alive)
     });
     if !eligible {
         return Ok(false);
@@ -3984,10 +3978,7 @@ fn incinerate_landscape_at(x: i32, y: i32) -> Result<Value, RuntimeError> {
                 })
                 .unwrap_or(false)
         });
-        if burning {
-            return Ok(false);
-        }
-        Ok(true)
+        Ok(!burning)
     })?;
     if !can_create {
         return Ok(Value::Bool(false));

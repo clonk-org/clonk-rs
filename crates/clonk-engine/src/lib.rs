@@ -498,7 +498,7 @@ pub(crate) fn next_game_tick_delay_revision() -> u64 {
 
     static NEXT_REVISION: AtomicU64 = AtomicU64::new(1);
     NEXT_REVISION
-        .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+        .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
             current.checked_add(1)
         })
         .expect("game tick timer revision space exhausted")
