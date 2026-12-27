@@ -7194,13 +7194,15 @@ mod tests {
             );
         }
 
-        for set in 0..state.controls().visible_sets(ControlDevice::Keyboard) {
-            assert_resource_tooltip(
-                &state,
-                &book,
-                rect_center(layout.controls.set_buttons[set]),
-                "IDS_MSG_SELECTKEYSET",
-            );
+        for (set, button) in layout
+            .controls
+            .set_buttons
+            .iter()
+            .copied()
+            .enumerate()
+            .take(state.controls().visible_sets(ControlDevice::Keyboard))
+        {
+            assert_resource_tooltip(&state, &book, rect_center(button), "IDS_MSG_SELECTKEYSET");
         }
         for (index, bounds) in layout.controls.key_buttons.iter().copied().enumerate() {
             assert_resource_tooltip(
