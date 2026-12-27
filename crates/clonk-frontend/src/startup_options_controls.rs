@@ -421,13 +421,23 @@ pub fn control_sheet_hit_test(
         let y = point.y.floor() as i32;
         x >= rect.x && x < rect.x + rect.w && y >= rect.y && y < rect.y + rect.h
     };
-    for set in 0..state.visible_sets(device) {
-        if contains(layout.set_buttons[set]) {
+    for (set, button) in layout
+        .set_buttons
+        .iter()
+        .enumerate()
+        .take(state.visible_sets(device))
+    {
+        if contains(*button) {
             return Some(ControlSheetHit::Set(set));
         }
     }
-    for control in 0..CONTROL_KEY_COUNT {
-        if contains(layout.key_buttons[control]) {
+    for (control, button) in layout
+        .key_buttons
+        .iter()
+        .enumerate()
+        .take(CONTROL_KEY_COUNT)
+    {
+        if contains(*button) {
             return Some(ControlSheetHit::Key(control));
         }
     }

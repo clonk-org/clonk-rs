@@ -5780,7 +5780,12 @@ impl OptionsDlgScreen {
             SEPARATOR_CLR,
             gamma,
         );
-        for set in 0..state.controls().visible_sets(device) {
+        for (set, button) in layout
+            .set_buttons
+            .iter()
+            .enumerate()
+            .take(state.controls().visible_sets(device))
+        {
             let label = match device {
                 ControlDevice::Keyboard => format!("Keyboard {}", set + 1),
                 ControlDevice::Gamepad => format!("Gamepad {}", set + 1),
@@ -5805,7 +5810,7 @@ impl OptionsDlgScreen {
                 }),
             };
             if let Some((image, cell)) = selector {
-                let rect = layout.set_buttons[set];
+                let rect = *button;
                 let source = control_facets::phase_rect(cell, set);
                 // `UpdateCtrlSet` highlights the active set
                 // (C4StartupOptionsDlg.cpp:377-379) and `IconButton::DrawElement`
@@ -5848,7 +5853,7 @@ impl OptionsDlgScreen {
                 surface,
                 assets,
                 book,
-                &layout.set_buttons[set],
+                button,
                 &label,
                 draw_focus && state.control_sheet_control_highlighted(ControlSheetHit::Set(set)),
                 false,
