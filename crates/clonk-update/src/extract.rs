@@ -883,7 +883,7 @@ mod tests {
         })
     }
 
-    fn unicode_path_options(unicode_name: &str) -> FullFileOptions<'static> {
+    fn unicode_path_options(unicode_name: &str) -> FullFileOptions<'static, 'static> {
         let mut data = Vec::with_capacity(5 + unicode_name.len());
         data.push(1);
         // The writer validates custom fields before it knows the entry name,
@@ -893,7 +893,7 @@ mod tests {
         data.extend_from_slice(unicode_name.as_bytes());
         let mut options = FullFileOptions::default();
         options
-            .add_extra_data(0x7075, data, true)
+            .add_extra_field(0x7075, data, true)
             .expect("add Unicode Path extra field");
         options
     }
