@@ -5780,7 +5780,7 @@ impl OptionsDlgScreen {
             SEPARATOR_CLR,
             gamma,
         );
-        for (_, button) in layout
+        for (set, button) in layout
             .set_buttons
             .iter()
             .enumerate()
