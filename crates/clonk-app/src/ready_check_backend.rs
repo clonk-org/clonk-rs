@@ -210,7 +210,8 @@ pub(crate) mod freedesktop {
                 return Ok(());
             };
             zbus::block_on(async {
-                for message in signals {
+                let mut signals = signals;
+                while let Some(message) = signals.next().await {
                     if parse_signal(&message, id)
                         .is_some_and(|signal| dispatch_signal(&signal, continuation, self))
                     {
