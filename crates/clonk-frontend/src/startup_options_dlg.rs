@@ -7194,7 +7194,7 @@ mod tests {
             );
         }
 
-        for (set, button) in layout
+        for (_, button) in layout
             .controls
             .set_buttons
             .iter()
