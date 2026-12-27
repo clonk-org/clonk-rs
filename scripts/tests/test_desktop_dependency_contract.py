@@ -32,7 +32,7 @@ class DesktopDependencyContractTests(unittest.TestCase):
 
         zbus = app["target"]["cfg(target_os = \"linux\")"]["dependencies"]["zbus"]
         zbus_expectations = (
-            ("clonk-app zbus version", zbus["version"], "5"),
+            ("clonk-app zbus version", zbus["version"], "6"),
             (
                 "clonk-app zbus default features",
                 zbus["default-features"],
@@ -41,7 +41,7 @@ class DesktopDependencyContractTests(unittest.TestCase):
             (
                 "clonk-app zbus features",
                 set(zbus["features"]),
-                {"async-io", "blocking-api"},
+                {"default-rt", "proxy", "service", "object-manager"},
             ),
         )
         for name, actual, expected in zbus_expectations:
