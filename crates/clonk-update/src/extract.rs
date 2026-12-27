@@ -531,6 +531,10 @@ fn extract_entries<R: std::io::Read + std::io::Seek>(
             fault,
         };
 
+        if entry.size() > remaining {
+            return Err(too_large(summary.bytes.saturating_add(entry.size())));
+        }
+
         let relative = safe_entry_path(&name).map_err(unsafe_entry)?;
         // The reader's independent containment check, run even though ours
         // already passed: it knows about encodings ours does not.
@@ -1501,9 +1505,11 @@ mod tests {
 
     #[test]
     fn unicode_path_field_with_wrong_crc_rejects_before_writing() {
+        let mut options = FullFileOptions::default();
+        options.validate_extra_fields(true);
         let bytes = archive_of(|writer| {
             writer
-                .start_file("plain.txt", unicode_path_options("alias.txt"))
+                .start_file("plain.txt", options)
                 .expect("start file with invalid Unicode Path CRC");
             writer.write_all(b"payload").expect("write file");
         });
