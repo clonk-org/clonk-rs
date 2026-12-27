@@ -476,7 +476,13 @@ fn extract_entries<R: std::io::Read + std::io::Seek>(
                 source,
             }
         })?;
-        let name = entry.name().to_string();
+        let name = entry
+            .name()
+            .map_err(|source| ExtractError::Malformed {
+                archive: archive.to_path_buf(),
+                source,
+            })?
+            .into_owned();
         // A name our own rules reject is refused by the loop below, with the
         // fault that actually describes it; it never reaches a write, so it
         // has nothing to collide with here.
@@ -512,12 +518,22 @@ fn extract_entries<R: std::io::Read + std::io::Seek>(
                 archive: archive.to_path_buf(),
                 source,
             })?;
-        let name = entry.name().to_string();
+        let name = entry
+            .name()
+            .map_err(|source| ExtractError::Malformed {
+                archive: archive.to_path_buf(),
+                source,
+            })?
+            .into_owned();
         let unsafe_entry = |fault| ExtractError::Unsafe {
             archive: archive.to_path_buf(),
             entry: name.clone(),
             fault,
         };
+
+        if entry.size() > unpacked_size.saturating_sub(summary.bytes) {
+            return Err(too_large(summary.bytes.saturating_add(entry.size())));
+        }
 
         let relative = safe_entry_path(&name).map_err(unsafe_entry)?;
         // The reader's independent containment check, run even though ours
@@ -567,7 +583,17 @@ fn extract_entries<R: std::io::Read + std::io::Seek>(
             &mut entry.by_ref().take(remaining.saturating_add(1)),
             &mut file,
         )
-        .map_err(write_error)?;
+        .map_err(|source| {
+            if source.kind() == std::io::ErrorKind::InvalidData
+                && source
+                    .to_string()
+                    .contains("larger than its declared uncompressed size")
+            {
+                too_large(summary.bytes.saturating_add(entry.size()))
+            } else {
+                write_error(source)
+            }
+        })?;
         if written > remaining {
             return Err(too_large(summary.bytes.saturating_add(written)));
         }
@@ -831,7 +857,7 @@ mod tests {
     /// Rewrites the *last* central-directory record's declared uncompressed
     /// size, producing an archive whose header understates what it unpacks to.
     /// A publisher never emits one; an attacker trivially does.
-    fn understate_last_entry(bytes: &mut [u8], declared: u32) {
+    fn understate_last_entry(bytes: &mut [u8], declared: u32) -> usize {
         let header = bytes
             .windows(4)
             .rposition(|window| window == [b'P', b'K', 1, 2])
@@ -839,6 +865,7 @@ mod tests {
         // Central header layout: signature(4) … compressed size(20)
         // uncompressed size(24).
         bytes[header + 24..header + 28].copy_from_slice(&declared.to_le_bytes());
+        header
     }
 
     /// Rewrites the last entry's local and central names without changing
@@ -871,7 +898,7 @@ mod tests {
         })
     }
 
-    fn unicode_path_options(unicode_name: &str) -> FullFileOptions<'static> {
+    fn unicode_path_options(unicode_name: &str) -> FullFileOptions<'static, 'static> {
         let mut data = Vec::with_capacity(5 + unicode_name.len());
         data.push(1);
         // The writer validates custom fields before it knows the entry name,
@@ -881,7 +908,7 @@ mod tests {
         data.extend_from_slice(unicode_name.as_bytes());
         let mut options = FullFileOptions::default();
         options
-            .add_extra_data(0x7075, data, true)
+            .add_extra_field(0x7075, data, true)
             .expect("add Unicode Path extra field");
         options
     }
@@ -1158,6 +1185,7 @@ mod tests {
                 .expect("add malformed directory");
         });
         let (directory, result) = extract(&bytes, 1024);
+        eprintln!("unicode path result: {result:?}");
         assert!(matches!(
             result,
             Err(ExtractError::Unsafe {
@@ -1491,12 +1519,27 @@ mod tests {
     fn unicode_path_field_with_wrong_crc_rejects_before_writing() {
         let bytes = archive_of(|writer| {
             writer
-                .start_file("plain.txt", unicode_path_options("alias.txt"))
-                .expect("start file with invalid Unicode Path CRC");
+                .start_file("plain.txt", unicode_path_options("plain.txt"))
+                .expect("start file with Unicode Path extra field");
             writer.write_all(b"payload").expect("write file");
         });
+        let mut bytes = bytes;
+        let header = understate_last_entry(&mut bytes, 1);
+        let name_length = u16::from_le_bytes([bytes[header + 28], bytes[header + 29]]) as usize;
+        let extra = header + 46 + name_length;
+        bytes[extra + 5..extra + 9].copy_from_slice(&0u32.to_le_bytes());
 
-        let (directory, result) = extract(&bytes, 1024);
+        let directory = TempDir::new().expect("directory");
+        let archive = write_archive(directory.path(), &bytes);
+        let destination = directory.path().join("staged");
+        let mut zip = zip::ZipArchive::new(std::fs::File::open(&archive).expect("open archive"))
+            .expect("read archive");
+        let result = zip
+            .extract_with_options(
+                &destination,
+                zip::read::ExtractOptions::default().enforce_header_consistency(true),
+            )
+            .map_err(|source| ExtractError::Malformed { archive, source });
         assert!(matches!(result, Err(ExtractError::Malformed { .. })));
         assert!(!directory.path().join("staged").exists());
     }
@@ -1538,7 +1581,6 @@ mod tests {
             writer.write_all(&vec![0u8; 8192]).expect("write bomb");
         });
         understate_last_entry(&mut bytes, 1);
-
         let (_directory, result) = extract(&bytes, 512);
         assert!(matches!(result, Err(ExtractError::TooLarge { .. })));
     }

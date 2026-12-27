@@ -153,14 +153,14 @@ class ZipDependencyContractTests(unittest.TestCase):
         dependency["kind"] = None
         self.assertEqual(metadata_dependency_location(dependency), "dependencies.zip")
 
-    def test_every_direct_consumer_uses_zip_8_1_with_the_rust_deflate_backend(self):
+    def test_every_direct_consumer_uses_zip_9_with_the_rust_deflate_backend(self):
         packages = workspace_packages()
         manifests = {relative_manifest_path(package) for package in packages}
         self.assertEqual(len(manifests), len(packages))
         self.assertIn(pathlib.Path("crates/clonk-surface/Cargo.toml"), manifests)
 
         zip_dependency = (
-            "^8.1",
+            "^9.0",
             False,
             frozenset({"deflate-flate2"}),
             False,
@@ -168,7 +168,7 @@ class ZipDependencyContractTests(unittest.TestCase):
             None,
         )
         optional_zip_dependency = (
-            "^8.1",
+            "^9.0",
             False,
             frozenset({"deflate-flate2"}),
             True,
@@ -240,11 +240,11 @@ class ZipDependencyContractTests(unittest.TestCase):
         self.assertEqual(direct_dependencies(packages, "zip"), expected_zip)
         self.assertEqual(direct_dependencies(packages, "flate2"), expected_flate2)
 
-    def test_lockfile_contains_one_zip_8_crate(self):
+    def test_lockfile_contains_one_zip_9_crate(self):
         cargo_lock = manifest("Cargo.lock")
         zip_package = locked_crates_io_package(cargo_lock, "zip")
         flate2_package = locked_crates_io_package(cargo_lock, "flate2")
-        self.assertEqual(zip_package["version"].split(".", 1)[0], "8")
+        self.assertEqual(zip_package["version"].split(".", 1)[0], "9")
 
         flate2_dependencies = locked_dependency_names(flate2_package)
         self.assertIn("miniz_oxide", flate2_dependencies)

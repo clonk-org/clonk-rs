@@ -3306,7 +3306,7 @@ mod tests {
                     epoch.second()
                 ),
                 "entry {} carries a wall-clock timestamp",
-                entry.name()
+                entry.name().unwrap()
             );
         }
     }
@@ -3325,8 +3325,8 @@ mod tests {
         for index in 0..zip.len() {
             let entry = zip.by_index(index).expect("read zip entry");
             let expected_mode = if entry.is_dir()
-                || entry.name().contains("/bin/")
-                || entry.name().contains("/Contents/MacOS/")
+                || entry.name().unwrap().contains("/bin/")
+                || entry.name().unwrap().contains("/Contents/MacOS/")
             {
                 0o755
             } else {
@@ -3342,19 +3342,19 @@ mod tests {
                 entry.compression(),
                 expected_compression,
                 "entry {} changed compression",
-                entry.name()
+                entry.name().unwrap()
             );
             assert_eq!(
                 entry.unix_mode().map(|mode| mode & 0o777),
                 Some(expected_mode),
                 "entry {} changed permissions",
-                entry.name()
+                entry.name().unwrap()
             );
             assert_eq!(
                 zip::HasZipMetadata::get_metadata(&entry).system,
                 zip::System::Unix,
                 "entry {} inherited host-specific origin metadata",
-                entry.name()
+                entry.name().unwrap()
             );
         }
     }
@@ -3373,7 +3373,8 @@ mod tests {
                 zip.by_index(index)
                     .expect("read zip entry")
                     .name()
-                    .to_string()
+                    .unwrap()
+                    .into_owned()
             })
             .collect::<Vec<_>>();
         let mut sorted = names.clone();
