@@ -147,8 +147,7 @@ pub(crate) mod freedesktop {
     use std::collections::HashMap;
 
     use anyhow::{Context, Result};
-    use zbus::blocking::{Connection, Proxy};
-    use zbus::zvariant::Value;
+    use zbus::{Connection, Proxy, Variant};
 
     use crate::desktop_notification::DesktopNotification;
     use crate::ready_check_notification::{
@@ -168,7 +167,7 @@ pub(crate) mod freedesktop {
 
     impl FreedesktopSink {
         pub(crate) fn new(notification: DesktopNotification) -> Result<Self> {
-            let connection = Connection::session()
+            let connection = zbus::block_on(Connection::session())
                 .context("failed to connect to the desktop notification session bus")?;
             Ok(Self {
                 connection,
@@ -177,7 +176,7 @@ pub(crate) mod freedesktop {
         }
 
         fn proxy(&self) -> Result<Proxy<'_>> {
-            Proxy::new(&self.connection, SERVICE, OBJECT_PATH, SERVICE)
+            zbus::block_on(Proxy::new(&self.connection, SERVICE, OBJECT_PATH, SERVICE))
                 .context("failed to create the desktop notification proxy")
         }
 
@@ -201,9 +200,7 @@ pub(crate) mod freedesktop {
             actions: &NotificationActions,
             continuation: &ReadyCheckContinuation,
         ) -> Result<()> {
-            let signals = self
-                .proxy()?
-                .receive_all_signals()
+            let signals = zbus::block_on(self.proxy()?.receive_all_signals())
                 .context("failed to subscribe to desktop notification signals")?;
             continuation.show(self, actions);
             // No toast means no daemon, which is non-fatal by design: the
@@ -212,13 +209,15 @@ pub(crate) mod freedesktop {
             let Some(id) = continuation.shown_id() else {
                 return Ok(());
             };
-            for message in signals {
-                if parse_signal(&message, id)
-                    .is_some_and(|signal| dispatch_signal(&signal, continuation, self))
-                {
-                    break;
+            zbus::block_on(async {
+                for message in signals {
+                    if parse_signal(&message, id)
+                        .is_some_and(|signal| dispatch_signal(&signal, continuation, self))
+                    {
+                        break;
+                    }
                 }
-            }
+            });
             Ok(())
         }
     }
@@ -262,30 +261,30 @@ pub(crate) mod freedesktop {
         fn show(&self, actions: &NotificationActions) -> Result<NotificationId> {
             let expiration =
                 i32::try_from(self.notification.expiration.as_millis()).unwrap_or(i32::MAX);
-            let hints = HashMap::<&str, Value<'_>>::new();
-            let id: u32 = self
-                .proxy()?
-                .call(
-                    "Notify",
-                    &(
-                        APPLICATION_NAME,
-                        0_u32,
-                        "",
-                        self.notification.title.as_str(),
-                        self.notification.body.as_str(),
-                        freedesktop_actions(actions),
-                        hints,
-                        expiration,
-                    ),
-                )
-                .context("desktop notification service rejected the ready check")?;
+            let hints = HashMap::<&str, Variant<'_>>::new();
+            let id = zbus::block_on(self.proxy()?.call(
+                "Notify",
+                &(
+                    APPLICATION_NAME,
+                    0_u32,
+                    "",
+                    self.notification.title.as_str(),
+                    self.notification.body.as_str(),
+                    freedesktop_actions(actions),
+                    hints,
+                    expiration,
+                ),
+            ))
+            .context("desktop notification service rejected the ready check")?;
             Ok(NotificationId(id))
         }
 
         fn hide(&self, id: NotificationId) -> Result<()> {
-            self.proxy()?
-                .call::<_, _, ()>("CloseNotification", &(id.0,))
-                .context("failed to close the ready-check notification")?;
+            let result = zbus::block_on(
+                self.proxy()?
+                    .call::<_, _, ()>("CloseNotification", &(id.0,)),
+            );
+            result.context("failed to close the ready-check notification")?;
             Ok(())
         }
     }

@@ -110,10 +110,7 @@ pub(crate) mod backend {
     use std::collections::HashMap;
 
     use anyhow::{Context, Result};
-    use zbus::{
-        blocking::{Connection, Proxy},
-        zvariant::Value,
-    };
+    use zbus::{Connection, Proxy, Variant};
 
     use super::DesktopNotification;
 
@@ -127,37 +124,36 @@ pub(crate) mod backend {
 
     impl Notifier {
         pub(super) fn initialize() -> Result<Self> {
-            let connection = Connection::session()
+            let connection = zbus::block_on(Connection::session())
                 .context("failed to connect to the desktop notification session bus")?;
             Ok(Self { connection })
         }
 
         pub(super) fn show(&self, notification: &DesktopNotification) -> Result<ShownToast> {
-            let proxy = Proxy::new(
+            let proxy = zbus::block_on(Proxy::new(
                 &self.connection,
                 "org.freedesktop.Notifications",
                 "/org/freedesktop/Notifications",
                 "org.freedesktop.Notifications",
-            )
+            ))
             .context("failed to create the desktop notification proxy")?;
             let actions = Vec::<&str>::new();
-            let hints = HashMap::<&str, Value<'_>>::new();
+            let hints = HashMap::<&str, Variant<'_>>::new();
             let expiration = i32::try_from(notification.expiration.as_millis()).unwrap_or(i32::MAX);
-            let shown: ShownToast = proxy
-                .call(
-                    "Notify",
-                    &(
-                        "Clonk Rust",
-                        0_u32,
-                        "",
-                        notification.title.as_str(),
-                        notification.body.as_str(),
-                        actions,
-                        hints,
-                        expiration,
-                    ),
-                )
-                .context("desktop notification service rejected the ready check")?;
+            let shown: ShownToast = zbus::block_on(proxy.call(
+                "Notify",
+                &(
+                    "Clonk Rust",
+                    0_u32,
+                    "",
+                    notification.title.as_str(),
+                    notification.body.as_str(),
+                    actions,
+                    hints,
+                    expiration,
+                ),
+            ))
+            .context("desktop notification service rejected the ready check")?;
             Ok(shown)
         }
 
@@ -166,15 +162,14 @@ pub(crate) mod backend {
         /// has already expired is accepted and ignored by the specification,
         /// so this reports only transport failures.
         pub(super) fn hide(&self, shown: ShownToast) -> Result<()> {
-            let proxy = Proxy::new(
+            let proxy = zbus::block_on(Proxy::new(
                 &self.connection,
                 "org.freedesktop.Notifications",
                 "/org/freedesktop/Notifications",
                 "org.freedesktop.Notifications",
-            )
+            ))
             .context("failed to create the desktop notification proxy")?;
-            proxy
-                .call::<_, _, ()>("CloseNotification", &(shown,))
+            zbus::block_on(proxy.call::<_, _, ()>("CloseNotification", &(shown,)))
                 .context("desktop notification service rejected the close")?;
             Ok(())
         }
