@@ -147,6 +147,7 @@ pub(crate) mod freedesktop {
     use std::collections::HashMap;
 
     use anyhow::{Context, Result};
+    use futures_util::StreamExt;
     use zbus::{Connection, Proxy, Variant};
 
     use crate::desktop_notification::DesktopNotification;
