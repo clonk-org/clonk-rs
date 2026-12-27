@@ -19,7 +19,7 @@ SCRIPT = Path(__file__).resolve().parents[1] / "ci-workspace-cache.py"
 @unittest.skipUnless(shutil.which("cargo") and shutil.which("rustc"), "needs Cargo and rustc")
 class WorkspaceCacheTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.sandbox = Path(tempfile.mkdtemp(prefix="clonk-ci-workspace-cache-"))
+        self.sandbox = Path(tempfile.mkdtemp(prefix="clonk-ci-workspace-cache-")).resolve()
         self.addCleanup(shutil.rmtree, self.sandbox, ignore_errors=True)
         self.root = self.sandbox / "source"
         self.root.mkdir()
@@ -88,7 +88,14 @@ class WorkspaceCacheTests(unittest.TestCase):
         )
 
     def fingerprints(self, package: str) -> list[Path]:
-        return sorted((self.target / "debug" / ".fingerprint").glob(f"{package}-*"))
+        return sorted(
+            path for path in self.target.rglob("*")
+            if path.is_dir() and (
+                (path.parent.name == ".fingerprint" and path.name.startswith(f"{package}-"))
+                or (path.name == "fingerprint" and path.parent.parent.name == package
+                    and path.parent.parent.parent.name == "build")
+            )
+        )
 
     def test_prepare_outputs_warm_only_for_verified_units_without_invalidations(self) -> None:
         self.build()
@@ -124,7 +131,7 @@ class WorkspaceCacheTests(unittest.TestCase):
         self.build()
         self.cache("record")
         unknown = self.target / "debug" / ".fingerprint" / "cache-base-00000000000000aa"
-        unknown.mkdir()
+        unknown.mkdir(parents=True)
         (unknown / "invoked.timestamp").write_text("unrecorded", encoding="utf-8")
         output = self.sandbox / "github-output"
 
@@ -153,6 +160,49 @@ class WorkspaceCacheTests(unittest.TestCase):
                 self.assertEqual(output.read_text(encoding="utf-8"), "existing=retained\n")
                 self.assertTrue(self.fingerprints("cache-base"))
                 self.assertEqual(self.value(), "1")
+
+    def test_new_cargo_build_fingerprint_layout_is_reused(self) -> None:
+        units = (
+            ("cache-base", "00000000000000aa", "cache_base-00000000000000aa.d", "base/src/lib.rs"),
+            ("cache-consumer", "00000000000000bb", "cache_consumer.d", "consumer/src/main.rs"),
+        )
+        recorded = []
+        for package, metadata, dep_name, source in units:
+            fingerprint = self.target / "debug" / "build" / package / metadata / "fingerprint"
+            fingerprint.mkdir(parents=True)
+            (fingerprint / "invoked.timestamp").write_text("artifact", encoding="utf-8")
+            dep_info = fingerprint.parent / "out" / dep_name
+            dep_info.parent.mkdir()
+            dep_info.write_text(f"{dep_name}: {source}\n", encoding="utf-8")
+            recorded.append(fingerprint.relative_to(self.target).as_posix())
+        unrelated = self.target / "debug" / "build" / "dependency" / "00000000000000cc" / "fingerprint"
+        unrelated.mkdir(parents=True)
+        (unrelated / "invoked.timestamp").write_text("artifact", encoding="utf-8")
+
+        self.cache("record")
+        report = self.cache("prepare")
+
+        self.assertEqual(report["invalidated_units"], [])
+        self.assertEqual(set(report["reused_units"]), set(recorded))
+        self.assertTrue(unrelated.exists())
+
+    def test_new_layout_dep_info_does_not_borrow_stale_old_unit(self) -> None:
+        metadata = "00000000000000aa"
+        new = self.target / "debug" / "build" / "cache-base" / metadata / "fingerprint"
+        new.mkdir(parents=True)
+        (new / "invoked.timestamp").write_text("new", encoding="utf-8")
+        dep_info = new.parent / "out" / "cache_base.d"
+        dep_info.parent.mkdir()
+        dep_info.write_text("cache_base.d: base/src/lib.rs\n", encoding="utf-8")
+        old = self.target / "debug" / ".fingerprint" / f"cache-base-{metadata}"
+        old.mkdir(parents=True)
+        (old / "invoked.timestamp").write_text("old", encoding="utf-8")
+
+        self.cache("record")
+        report = self.cache("prepare")
+
+        self.assertEqual(report["reused_units"], [new.relative_to(self.target).as_posix()])
+        self.assertEqual(report["invalidated_units"], [old.relative_to(self.target).as_posix()])
 
     def test_record_and_failed_prepare_do_not_publish_output_receipts(self) -> None:
         self.build()
@@ -327,7 +377,7 @@ class WorkspaceCacheTests(unittest.TestCase):
                 else:
                     ledger.write_text(contents, encoding="utf-8")
                 dependency = self.target / "debug" / ".fingerprint" / "serde-00000000000000bb"
-                dependency.mkdir(exist_ok=True)
+                dependency.mkdir(parents=True, exist_ok=True)
                 (dependency / "invoked.timestamp").write_text("retain dependency", encoding="utf-8")
 
                 report = self.cache("prepare", "--ledger", str(ledger))
@@ -526,7 +576,7 @@ class WorkspaceCacheTests(unittest.TestCase):
         self.build()
         self.cache("record")
         unknown = self.target / "debug" / ".fingerprint" / "cache-base-00000000000000aa"
-        unknown.mkdir()
+        unknown.mkdir(parents=True)
         (unknown / "invoked.timestamp").write_text("unrecorded", encoding="utf-8")
 
         report = self.cache("prepare")
@@ -757,7 +807,8 @@ class WorkspaceCacheTests(unittest.TestCase):
     def test_tampered_dep_info_cannot_replace_a_recorded_unit_proof(self) -> None:
         self.build()
         self.cache("record")
-        dep_info = next((self.target / "debug" / "deps").glob("cache_base-*.d"))
+        dep_info = next(path for path in self.target.rglob("*.d")
+                        if path.name.startswith("cache_base-"))
         dep_info.write_text(dep_info.read_text(encoding="utf-8") + "\n# changed cache\n", encoding="utf-8")
 
         self.cache("prepare")

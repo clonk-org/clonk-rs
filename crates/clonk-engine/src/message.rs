@@ -437,10 +437,7 @@ impl MessageManager {
             if message.remaining > 0 {
                 message.remaining -= 1;
             }
-            if message.remaining == 0 {
-                return false;
-            }
-            true
+            message.remaining != 0
         });
         self.pending_speech.retain(|_, pending| {
             if let Some(target) = pending.spec.target {

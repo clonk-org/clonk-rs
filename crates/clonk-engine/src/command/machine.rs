@@ -767,10 +767,7 @@ impl MoveToState {
         while top_free < 50 && !landscape.is_solid_at(cx, cy + ctx.object.shape_top - top_free) {
             top_free += 1;
         }
-        if top_free < 15 {
-            return false;
-        }
-        true
+        top_free >= 15
     }
 
     /// `C4Command::JumpControl` (C4Command.cpp:1851-1920): the three

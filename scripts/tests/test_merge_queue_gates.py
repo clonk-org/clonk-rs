@@ -165,7 +165,7 @@ class MergeQueueGateTests(unittest.TestCase):
         self.assertIn("libasound2-dev libudev-dev", quality)
         self.assertIn(
             "uses: dtolnay/rust-toolchain@"
-            "ce678459e9fc7500d337468f904b95f1b5c10b5e",
+            "be52e43a62bf64eb2a436df752ae83cd2f34e88b",
             quality,
         )
         self.assertIn("components: clippy, rustfmt", quality)

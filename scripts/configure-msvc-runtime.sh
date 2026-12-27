@@ -8,14 +8,14 @@ set -euo pipefail
 : "${RUNNER_TEMP:?GitHub Actions runner temp directory is required}"
 
 rustc_info=$(rustc -vV)
-grep -Fqx 'release: 1.98.1' <<<"$rustc_info"
-grep -Fqx 'LLVM version: 22.1.8' <<<"$rustc_info"
+grep -Fqx 'release: 1.100.1' <<<"$rustc_info"
+grep -Fqx 'LLVM version: 23.1.5' <<<"$rustc_info"
 
 cargo_target=x86_64-pc-windows-msvc
 target_libdir=$(cygpath -u "$(rustc --target "$cargo_target" --print target-libdir)")
 rust_lld="${target_libdir%/lib}/bin/rust-lld.exe"
 test -f "$rust_lld"
-"$rust_lld" -flavor link --version | grep -F 'LLD 22.1.8'
+"$rust_lld" -flavor link --version | grep -F 'LLD 23.1.5'
 
 thinlto_cache=$(cygpath -u "$RUNNER_TEMP")/clonk-msvc-thinlto
 thinlto_cache_native=$(cygpath -m "$thinlto_cache")
@@ -35,7 +35,7 @@ CMAKE
 # rust-cache hashes every installed rustup toolchain. Hosted runner images can
 # carry different unrelated toolchains, so retain only the compiler that owns
 # this build before the workflow computes its cache identity.
-expected_toolchain=1.98.1-x86_64-pc-windows-msvc
+expected_toolchain=1.100.1-x86_64-pc-windows-msvc
 while IFS= read -r installed; do
     if [[ "$installed" != "$expected_toolchain" ]]; then
         rustup toolchain uninstall "$installed"

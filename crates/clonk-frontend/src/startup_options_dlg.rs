@@ -5780,7 +5780,12 @@ impl OptionsDlgScreen {
             SEPARATOR_CLR,
             gamma,
         );
-        for set in 0..state.controls().visible_sets(device) {
+        for (set, button) in layout
+            .set_buttons
+            .iter()
+            .enumerate()
+            .take(state.controls().visible_sets(device))
+        {
             let label = match device {
                 ControlDevice::Keyboard => format!("Keyboard {}", set + 1),
                 ControlDevice::Gamepad => format!("Gamepad {}", set + 1),
@@ -5805,7 +5810,7 @@ impl OptionsDlgScreen {
                 }),
             };
             if let Some((image, cell)) = selector {
-                let rect = layout.set_buttons[set];
+                let rect = *button;
                 let source = control_facets::phase_rect(cell, set);
                 // `UpdateCtrlSet` highlights the active set
                 // (C4StartupOptionsDlg.cpp:377-379) and `IconButton::DrawElement`
@@ -5848,7 +5853,7 @@ impl OptionsDlgScreen {
                 surface,
                 assets,
                 book,
-                &layout.set_buttons[set],
+                button,
                 &label,
                 draw_focus && state.control_sheet_control_highlighted(ControlSheetHit::Set(set)),
                 false,
@@ -7189,13 +7194,15 @@ mod tests {
             );
         }
 
-        for set in 0..state.controls().visible_sets(ControlDevice::Keyboard) {
-            assert_resource_tooltip(
-                &state,
-                &book,
-                rect_center(layout.controls.set_buttons[set]),
-                "IDS_MSG_SELECTKEYSET",
-            );
+        for (_, button) in layout
+            .controls
+            .set_buttons
+            .iter()
+            .copied()
+            .enumerate()
+            .take(state.controls().visible_sets(ControlDevice::Keyboard))
+        {
+            assert_resource_tooltip(&state, &book, rect_center(button), "IDS_MSG_SELECTKEYSET");
         }
         for (index, bounds) in layout.controls.key_buttons.iter().copied().enumerate() {
             assert_resource_tooltip(

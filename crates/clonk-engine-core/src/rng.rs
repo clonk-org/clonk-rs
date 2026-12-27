@@ -447,9 +447,9 @@ mod tests {
         let mut hold = seed;
         let mut rng = LcgRng::new(seed);
         rng.randomize3();
-        for i in 0..500 {
+        for (i, value) in rng.rnd3_buf.iter().copied().enumerate().take(500) {
             let expected = cpp_random_step(&mut hold, 3) - 1;
-            assert_eq!(rng.rnd3_buf[i], expected, "index={i}");
+            assert_eq!(value, expected, "index={i}");
         }
     }
 

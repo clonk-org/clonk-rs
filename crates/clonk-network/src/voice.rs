@@ -676,7 +676,7 @@ pub(crate) fn encode_authenticated_voice_packet(
     let mut nonce = [0_u8; VOICE_MEDIA_NONCE_BYTES];
     let counter = cipher
         .next_nonce
-        .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |counter| {
+        .try_update(Ordering::Relaxed, Ordering::Relaxed, |counter| {
             counter.checked_add(1)
         })
         .map_err(|_| VoiceCodecError::MediaKeyUnusable)?;

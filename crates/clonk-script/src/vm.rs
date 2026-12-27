@@ -1228,7 +1228,7 @@ impl ScriptHostIdentity {
     pub(crate) fn fresh() -> Self {
         static NEXT_IDENTITY: AtomicUsize = AtomicUsize::new(1);
         let identity = NEXT_IDENTITY
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
                 current.checked_add(1)
             })
             .expect("script host identity space exhausted");
@@ -8027,7 +8027,6 @@ impl<'a> Vm<'a> {
     /// task has already evaluated every operand exactly once, so this path
     /// must preserve the method's reference result without reconstructing an
     /// expression after a host boundary.
-    #[allow(clippy::too_many_arguments)]
     #[allow(clippy::too_many_arguments)]
     fn invoke_method_reference_call_args_raw(
         &self,

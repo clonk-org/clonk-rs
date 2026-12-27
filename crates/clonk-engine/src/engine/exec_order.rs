@@ -1237,10 +1237,7 @@ impl Engine {
             // Main-list BEFORE is exec-list AFTER.
             object_position > relative_position
         };
-        if !already_satisfied && !self.move_object_order_relative(object, relative_to, after) {
-            return false;
-        }
-        true
+        !(!already_satisfied && !self.move_object_order_relative(object, relative_to, after))
     }
 
     pub(crate) fn insert_exec_link(&mut self, position: usize, id: ObjectId) {

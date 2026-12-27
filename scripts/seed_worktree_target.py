@@ -15,8 +15,9 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 
 
-# Cargo names each unit's fingerprint directory `<package>-<16 hex metadata>`.
+# Cargo names legacy fingerprint directories `<package>-<16 hex metadata>`.
 FINGERPRINT_NAME = re.compile(r"(?P<package>.+)-[0-9a-f]{16}")
+METADATA_NAME = re.compile(r"[0-9a-f]{16}")
 
 
 class SeedRefused(Exception):
@@ -34,6 +35,21 @@ def drop_local_fingerprints(target: Path, packages: set[str]) -> int:
             if name and name["package"] in packages:
                 shutil.rmtree(unit)
                 dropped += 1
+    # Cargo 1.100 stores each unit's fingerprint beside its outputs as
+    # `<profile>/build/<package>/<metadata>/fingerprint` (and below a target
+    # triple for an explicit `--target`). Remove only workspace units; leave
+    # third-party build artifacts available for reuse.
+    build_dirs = {
+        *target.glob("*/build/*/*/fingerprint"),
+        *target.glob("*/*/build/*/*/fingerprint"),
+    }
+    for fingerprint_dir in sorted(build_dirs):
+        if (fingerprint_dir.parent.parent.parent.name != "build"
+                or not METADATA_NAME.fullmatch(fingerprint_dir.parent.name)
+                or fingerprint_dir.parent.parent.name not in packages):
+            continue
+        shutil.rmtree(fingerprint_dir)
+        dropped += 1
     return dropped
 
 

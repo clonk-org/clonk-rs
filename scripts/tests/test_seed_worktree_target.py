@@ -91,6 +91,18 @@ def fingerprints(target, profile):
     return sorted(path.name for path in (target / profile / ".fingerprint").iterdir())
 
 
+def make_build_fingerprints(target, profile, packages):
+    for package, metadata in packages:
+        (target / profile / "build" / package / metadata / "fingerprint").mkdir(parents=True)
+
+
+def build_fingerprints(target, profile):
+    return sorted(
+        path.relative_to(target / profile / "build").as_posix()
+        for path in (target / profile / "build").glob("*/*/fingerprint")
+    )
+
+
 class DropLocalFingerprintsTests(unittest.TestCase):
     def test_drops_only_fingerprints_of_path_packages_in_every_profile(self):
         with tempfile.TemporaryDirectory() as scratch:
@@ -131,6 +143,29 @@ class DropLocalFingerprintsTests(unittest.TestCase):
 
             self.assertEqual(dropped, 1)
             self.assertEqual(fingerprints(target, profile), ["serde-00000000000000cc"])
+
+    def test_drops_only_workspace_fingerprints_in_the_cargo_1_100_layout(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            target = Path(scratch)
+            for profile in ("debug", "x86_64-pc-windows-gnu/debug"):
+                make_build_fingerprints(
+                    target,
+                    profile,
+                    (
+                        ("clonk-app", "0123456789abcdef"),
+                        ("xtask", "fedcba9876543210"),
+                        ("serde", "00000000000000cc"),
+                    ),
+                )
+
+            dropped = MODULE.drop_local_fingerprints(target, {"clonk-app", "xtask"})
+
+            self.assertEqual(dropped, 4)
+            for profile in ("debug", "x86_64-pc-windows-gnu/debug"):
+                self.assertEqual(
+                    build_fingerprints(target, profile),
+                    ["serde/00000000000000cc/fingerprint"],
+                )
 
 
 @unittest.skipUnless(shutil.which("cargo"), "needs cargo")

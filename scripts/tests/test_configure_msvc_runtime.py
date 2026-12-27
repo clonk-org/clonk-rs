@@ -20,18 +20,18 @@ class ConfigureMsvcRuntimeTests(unittest.TestCase):
             libdir.mkdir(parents=True)
             linker = libdir.parent / "bin" / "rust-lld.exe"
             linker.parent.mkdir()
-            linker.write_text("#!/bin/sh\necho 'LLD 22.1.8'\n")
+            linker.write_text("#!/bin/sh\necho 'LLD 23.1.5'\n")
             linker.chmod(0o755)
             stubs = {
                 "cygpath": '#!/bin/sh\nprintf "%s\\n" "$2"\n',
                 "rustc": (
                     '#!/bin/sh\nif [ "$1" = -vV ]; then\n'
-                    "  printf 'release: 1.98.1\\nLLVM version: 22.1.8\\n'\n"
+                    "  printf 'release: 1.100.1\\nLLVM version: 23.1.5\\n'\n"
                     'else\n  printf "%s\\n" "$TEST_LIBDIR"\nfi\n'
                 ),
                 "rustup": (
                     '#!/bin/sh\n[ "$*" = "toolchain list --quiet" ] || exit 1\n'
-                    "echo 1.98.1-x86_64-pc-windows-msvc\n"
+                    "echo 1.100.1-x86_64-pc-windows-msvc\n"
                 ),
             }
             for name, source in stubs.items():

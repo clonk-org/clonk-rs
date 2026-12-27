@@ -1249,7 +1249,7 @@ class CiLatencyTests(unittest.TestCase):
         self.assertIn("timeout --kill-after=10s 600s scripts/install-apt-packages.sh", action)
         content_step = next(step for step in STEP.findall(linux) if "uses: ./.github/actions/verified-content" in step)
         self.assertIn("timeout-minutes: 10", content_step)
-        self.assertIn("rustc 1.98.1", action)
+        self.assertIn("rustc 1.100.1", action)
         self.assertIn("id: preinstalled-rust", linux)
         self.assertIn("if: steps.preinstalled-rust.outputs.exact != 'true'", linux)
 
@@ -1330,7 +1330,7 @@ class CiLatencyTests(unittest.TestCase):
 
         pinned_toolchain = (
             "uses: dtolnay/rust-toolchain@"
-            "ce678459e9fc7500d337468f904b95f1b5c10b5e"
+            "be52e43a62bf64eb2a436df752ae83cd2f34e88b"
         )
         for job in (linux, producer):
             self.assertIn(pinned_toolchain, job)

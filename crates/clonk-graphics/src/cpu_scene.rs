@@ -5032,12 +5032,9 @@ mod tests {
             if index == 0 {
                 assert!(!tables.standard_encoding);
                 assert!(tables.affine_copy.is_some());
-                for channel in 0..3 {
-                    for input in 0..256 {
-                        assert_eq!(
-                            tables.encoded[channel][input],
-                            ((160 * input + 24704) >> 8).clamp(97, 255) as u8
-                        );
+                for encoded in tables.encoded.iter().take(3) {
+                    for (input, value) in encoded.iter().copied().enumerate().take(256) {
+                        assert_eq!(value, ((160 * input + 24704) >> 8).clamp(97, 255) as u8);
                     }
                 }
             } else if index == 1 {

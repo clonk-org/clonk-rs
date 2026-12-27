@@ -213,7 +213,7 @@ jobs:
           echo "prepared-parent=$parent" >> "$GITHUB_OUTPUT"
           echo "prepared-run-id=$prepared_run" >> "$GITHUB_OUTPUT"
 
-      - uses: dtolnay/rust-toolchain@ce678459e9fc7500d337468f904b95f1b5c10b5e # 1.98.1
+      - uses: dtolnay/rust-toolchain@be52e43a62bf64eb2a436df752ae83cd2f34e88b # 1.100.1
         if: steps.existing.outputs.create == 'true' || steps.refresh-context.outputs.refresh == 'true'
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2

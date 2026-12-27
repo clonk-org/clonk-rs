@@ -436,9 +436,18 @@ impl GamepadBindings {
     }
 
     fn load_axis_calibrations_from_native_config(&mut self, config: &[u8]) {
-        for gamepad_index in 0..GAMEPAD_SET_COUNT {
+        for (gamepad_index, calibrations) in self
+            .axis_calibrations
+            .iter_mut()
+            .enumerate()
+            .take(GAMEPAD_SET_COUNT)
+        {
             let section = format!("Gamepad{gamepad_index}");
-            for axis in 0..GAMEPAD_CALIBRATED_AXIS_COUNT {
+            for (axis, calibration) in calibrations
+                .iter_mut()
+                .enumerate()
+                .take(GAMEPAD_CALIBRATED_AXIS_COUNT)
+            {
                 let min = configured_native_u32(config, &section, &format!("Axis{axis}Min"))
                     .unwrap_or_default();
                 let max = configured_native_u32(config, &section, &format!("Axis{axis}Max"))
@@ -449,17 +458,26 @@ impl GamepadBindings {
                     &format!("Axis{axis}Calibrated"),
                 )
                 .unwrap_or_default();
-                self.axis_calibrations[gamepad_index][axis] =
-                    GamepadAxisCalibration::new(min, max, calibrated);
+                *calibration = GamepadAxisCalibration::new(min, max, calibrated);
             }
         }
     }
 
     pub(crate) fn from_config(config: &Config) -> Self {
         let mut bindings = Self::default();
-        for gamepad_index in 0..GAMEPAD_SET_COUNT {
+        for (gamepad_index, (calibrations, keys)) in bindings
+            .axis_calibrations
+            .iter_mut()
+            .zip(bindings.keys.iter_mut())
+            .enumerate()
+            .take(GAMEPAD_SET_COUNT)
+        {
             let section = format!("Gamepad{gamepad_index}");
-            for axis in 0..GAMEPAD_CALIBRATED_AXIS_COUNT {
+            for (axis, calibration) in calibrations
+                .iter_mut()
+                .enumerate()
+                .take(GAMEPAD_CALIBRATED_AXIS_COUNT)
+            {
                 let min = config
                     .get_in(Some(&section), &format!("Axis{axis}Min"))
                     .and_then(parse_u32_config_value)
@@ -472,12 +490,13 @@ impl GamepadBindings {
                     .get_in(Some(&section), &format!("Axis{axis}Calibrated"))
                     .and_then(parse_cpp_boolean_value)
                     .unwrap_or_default();
-                bindings.axis_calibrations[gamepad_index][axis] =
-                    GamepadAxisCalibration::new(min, max, calibrated);
+                *calibration = GamepadAxisCalibration::new(min, max, calibrated);
             }
-            for control_index in 0..CONTROL_BINDING_COUNT {
+            for (control_index, key_binding) in
+                keys.iter_mut().enumerate().take(CONTROL_BINDING_COUNT)
+            {
                 let key = format!("Button{}", control_index + 1);
-                bindings.keys[gamepad_index][control_index] = config
+                *key_binding = config
                     .get_in(Some(&section), &key)
                     .and_then(parse_raw_key_code_value)
                     .filter(|key| *key != -1);

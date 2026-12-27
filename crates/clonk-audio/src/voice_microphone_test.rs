@@ -20,7 +20,7 @@ fn next_test_stream() -> Result<u64, VoiceCaptureError> {
     // Remote voice identities occupy the lower half. Each local test keeps a
     // distinct upper-half key, including during asynchronous cancellation.
     static NEXT: AtomicU64 = AtomicU64::new(u64::MAX - 1);
-    NEXT.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |id| {
+    NEXT.try_update(Ordering::Relaxed, Ordering::Relaxed, |id| {
         id.checked_sub(1).filter(|next| *next >= 1_u64 << 63)
     })
     .map_err(|_| VoiceCaptureError::Stream("local microphone test IDs exhausted".into()))
