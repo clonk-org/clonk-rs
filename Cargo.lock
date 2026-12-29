@@ -875,6 +875,7 @@ dependencies = [
  "windows",
  "winit",
  "zbus 6.9.0",
+ "zruntime",
 ]
 
 [[package]]
