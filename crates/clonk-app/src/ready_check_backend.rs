@@ -201,7 +201,7 @@ pub(crate) mod freedesktop {
             actions: &NotificationActions,
             continuation: &ReadyCheckContinuation,
         ) -> Result<()> {
-            let signals = zbus::block_on(self.proxy()?.receive_all_signals())
+            let mut signals = zbus::block_on(self.proxy()?.receive_all_signals())
                 .context("failed to subscribe to desktop notification signals")?;
             continuation.show(self, actions);
             // No toast means no daemon, which is non-fatal by design: the
@@ -210,16 +210,7 @@ pub(crate) mod freedesktop {
             let Some(id) = continuation.shown_id() else {
                 return Ok(());
             };
-            zbus::block_on(async {
-                let mut signals = signals;
-                while let Some(message) = signals.next().await {
-                    if parse_signal(&message, id)
-                        .is_some_and(|signal| dispatch_signal(&signal, continuation, self))
-                    {
-                        break;
-                    }
-                }
-            });
+            watch_signals(&mut signals, id, continuation, self);
             Ok(())
         }
     }
@@ -246,6 +237,28 @@ pub(crate) mod freedesktop {
                 .filter(|(signal_id, _)| *signal_id == id.0)
                 .map(|(_, reason)| NotificationSignal::Closed(reason)),
             _ => None,
+        }
+    }
+
+    pub(super) fn watch_signals<S>(
+        signals: &mut S,
+        id: NotificationId,
+        continuation: &ReadyCheckContinuation,
+        sink: &dyn NotificationSink,
+    ) where
+        S: futures_util::Stream<Item = zbus::Message> + Unpin,
+    {
+        // Keep dispatch outside `block_on`: hiding a notification performs
+        // another blocking zbus call through `NotificationSink::hide`.
+        loop {
+            let Some(message) = zbus::block_on(signals.next()) else {
+                break;
+            };
+            if parse_signal(&message, id)
+                .is_some_and(|signal| dispatch_signal(&signal, continuation, sink))
+            {
+                break;
+            }
         }
     }
 
@@ -642,6 +655,79 @@ mod tests {
         continuation.show(app_sink.as_ref(), &actions());
         assert!(continuation.answer(false, app_sink.as_ref()));
         assert!(continuation.shown_id().is_none());
+    }
+
+    #[cfg(target_os = "linux")]
+    mod freedesktop_signals {
+        use super::*;
+        use crate::ready_check_notification::{NO_ACTION_KEY, YES_ACTION_KEY};
+
+        const ID: NotificationId = NotificationId(7);
+        const PATH: &str = "/org/freedesktop/Notifications";
+        const INTERFACE: &str = "org.freedesktop.Notifications";
+
+        #[derive(Default)]
+        struct BlockingHideSink {
+            hidden: Mutex<Vec<NotificationId>>,
+        }
+
+        impl NotificationSink for BlockingHideSink {
+            fn show(&self, _actions: &NotificationActions) -> anyhow::Result<NotificationId> {
+                Ok(ID)
+            }
+
+            fn hide(&self, id: NotificationId) -> anyhow::Result<()> {
+                // Match the blocking call made by FreedesktopSink::hide.
+                zbus::block_on(async {});
+                self.hidden.lock().expect("blocking hide sink").push(id);
+                Ok(())
+            }
+        }
+
+        fn assert_resolution(message: zbus::Message, expected: ReadyCheckOutcome) {
+            // An immediately ready stream can be polled without driving a runtime.
+            // Acquire this thread's runtime inside block_on and keep it alive so
+            // dispatching inside the outer call would panic on re-entry in hide.
+            let _runtime = zbus::block_on(async { zruntime::SharedRuntime::current() })
+                .expect("watcher thread runtime");
+            let mut signals = futures_util::stream::iter([message]);
+            let sink = BlockingHideSink::default();
+            let continuation = ReadyCheckContinuation::new();
+            continuation.show(&sink, &actions());
+
+            freedesktop::watch_signals(&mut signals, ID, &continuation, &sink);
+
+            assert_eq!(continuation.outcome(), Some(expected));
+            assert_eq!(
+                sink.hidden.lock().expect("blocking hide sink").as_slice(),
+                &[ID]
+            );
+        }
+
+        fn action(key: &str) -> zbus::Message {
+            zbus::Message::signal(PATH, INTERFACE, "ActionInvoked")
+                .build(&(ID.0, key))
+                .expect("action signal")
+        }
+
+        #[test]
+        fn yes_allows_blocking_hide() {
+            assert_resolution(action(YES_ACTION_KEY), ReadyCheckOutcome::Answered(true));
+        }
+
+        #[test]
+        fn no_allows_blocking_hide() {
+            assert_resolution(action(NO_ACTION_KEY), ReadyCheckOutcome::Answered(false));
+        }
+
+        #[test]
+        fn dismissal_allows_blocking_hide() {
+            // Freedesktop reason 2 means the user dismissed the notification.
+            let message = zbus::Message::signal(PATH, INTERFACE, "NotificationClosed")
+                .build(&(ID.0, 2_u32))
+                .expect("dismissal signal");
+            assert_resolution(message, ReadyCheckOutcome::Closed);
+        }
     }
 
     #[cfg(not(any(target_os = "linux", windows)))]
