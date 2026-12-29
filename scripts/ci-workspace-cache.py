@@ -182,13 +182,13 @@ def units(target: Path, members: dict[str, str]) -> dict[str, tuple[Path, str]]:
     # Cargo 1.100 moved each unit's fingerprint beside its outputs as
     # `build/<package>/<metadata>/fingerprint`; the dep-info lives in `out`.
     for directory in sorted(fingerprint_directories):
-        real_directory(directory)
-        if any(path.is_symlink() for path in directory.iterdir()):
-            raise CacheError(f"workspace fingerprint contains a symlink: {directory}")
         if (directory.parent.parent.parent.name != "build"
                 or not METADATA.fullmatch(directory.parent.name)
                 or directory.parent.parent.name not in members):
             continue
+        real_directory(directory)
+        if any(path.is_symlink() for path in directory.iterdir()):
+            raise CacheError(f"workspace fingerprint contains a symlink: {directory}")
         found[directory.relative_to(target).as_posix()] = (directory, directory.parent.parent.name)
     return found
 

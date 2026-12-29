@@ -186,6 +186,16 @@ class WorkspaceCacheTests(unittest.TestCase):
         self.assertEqual(set(report["reused_units"]), set(recorded))
         self.assertTrue(unrelated.exists())
 
+    def test_third_party_fingerprint_symlink_is_ignored(self) -> None:
+        dependency = self.target / "debug" / "build" / "dependency" / "00000000000000cc" / "fingerprint"
+        dependency.mkdir(parents=True)
+        (dependency / "invoked.timestamp").symlink_to(self.root / "Cargo.toml")
+
+        self.cache("record")
+        self.cache("prepare")
+
+        self.assertTrue((dependency / "invoked.timestamp").is_symlink())
+
     def test_new_layout_dep_info_does_not_borrow_stale_old_unit(self) -> None:
         metadata = "00000000000000aa"
         new = self.target / "debug" / "build" / "cache-base" / metadata / "fingerprint"
