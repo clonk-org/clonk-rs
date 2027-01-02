@@ -4,6 +4,13 @@ All notable changes to this project. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.2] - 2027-01-02
+
+### Bug fixes
+
+- Avoid nested zbus block_on in signal dispatch (#1965)
+- Ignore third-party Cargo fingerprint symlinks (#1964)
+
 ## [1.6.1] - 2026-10-13
 
 ### Bug fixes
